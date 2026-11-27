@@ -94,7 +94,7 @@ npm run dev
 
 ### Claude Code: ISV/OEM Advisor skills (optional)
 
-`.claude/skills/` holds the 27 skills of the Salesforce **ISV/OEM Advisor** in the Enxoo build `0.2.1-enxoo.1`: release `v0.2.0` of [`forcedotcom/partner-ecosystem-agentic-kit`](https://github.com/forcedotcom/partner-ecosystem-agentic-kit) plus fixes to `advisor-capability-preflight` (skill version 1.1.0). The other 26 skills are unmodified. They cover packaging and 2GP, Dev Hub, scratch orgs and environment selection, implementation patterns, Security Review, and release. `.claude/vendor/partner-ecosystem-agentic-kit/` holds the Apache-2.0 license, the source lock (per-file SHA-256), `ENXOO-CHANGES.md` (what changed and why) and the full delta as `enxoo-0.2.1-enxoo.1.patch`.
+`.claude/skills/` holds the 27 skills of the Salesforce **ISV/OEM Advisor** in the Enxoo build `0.2.1-enxoo.2`: release `v0.2.0` of [`forcedotcom/partner-ecosystem-agentic-kit`](https://github.com/forcedotcom/partner-ecosystem-agentic-kit) plus fixes to `advisor-capability-preflight` (skill version 1.1.1). The other 26 skills are unmodified. They cover packaging and 2GP, Dev Hub, scratch orgs and environment selection, implementation patterns, Security Review, and release. `.claude/vendor/partner-ecosystem-agentic-kit/` holds the Apache-2.0 license, the source lock (per-file SHA-256), `ENXOO-CHANGES.md` (what changed and why) and the full delta as `enxoo-0.2.1-enxoo.2.patch`.
 
 - **Where they load:** local Claude Code sessions and Claude Code on the web both load a repository's `.claude/skills/`. A cloud session sees them only on a branch that contains them.
 - **Run:** `/oem-isv-advisor` is the entry skill and routes to the other 26.
@@ -107,7 +107,7 @@ npm run dev
 - **Context cost:** about 3,000 tokens are added to every session in this repository, and each skill invocation adds roughly 0.6k–2.6k more (measured on the identical plugin payload with `claude plugin details`, 0.2.0).
 - **Do not also enable the `oem-isv-advisor` plugin in this repository:** the same 27 skills would load twice.
 - **Updates:** manual.
-  1. Apply `enxoo-0.2.1-enxoo.1.patch` to a checkout of the kit at the new upstream tag, and resolve any conflict where upstream changed the same files.
+  1. Apply `enxoo-0.2.1-enxoo.2.patch` to a checkout of the kit at the new upstream tag, and resolve any conflict where upstream changed the same files.
   2. Run the kit's tests.
   3. Run `python3 scripts/prepare_harness.py bundle --target claude-code --output <new>.zip`.
   4. Replace the 27 folders under `.claude/skills/` with the archive's `.claude/skills/`, and replace `bundle-manifest.json`.

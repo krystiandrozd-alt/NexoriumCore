@@ -2,7 +2,7 @@
 name: advisor-capability-preflight
 description: Check and configure documentation capabilities before an OEM/ISV Advisor interaction. Use when the advisor starts, when Salesforce Docs MCP or official-documentation access may be missing, when a customer asks to install or approve documentation tools, or when the active harness changes.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   contract-schema: "1.0.0"
   role: "capability-preflight"
   primary-capability: "foundation"
@@ -24,8 +24,8 @@ label unsupported current claims as unknown.
 
 ## Preflight
 
-1. Read `references/documentation-policy.json`. If it is missing or unreadable,
-   report `policy: missing` or `policy: invalid`, give Salesforce Docs MCP the
+1. Read `references/documentation-policy.json`. If it is missing, unreadable or
+   has the wrong shape, report `policy: missing` or `policy: invalid`, give Salesforce Docs MCP the
    status `unknown`, and offer no web fallback, because the exact domains are
    unknown. Continue in packaged-knowledge mode and recommend restoring the
    complete skill folder.
@@ -37,7 +37,8 @@ label unsupported current claims as unknown.
 4. Read `.advisor/capabilities.json` under the explicitly selected project root
    when available. Reuse choices only for the same harness, project, and policy.
    Legacy records without project scope need one confirmation, not silent reuse
-   in another project. Recorded preference is not proof of host access. In app
+   in another project. A schema 2 record whose approved scope is missing or
+   malformed approves nothing; ask again. Recorded preference is not proof of host access. In app
    sessions without durable project storage, retain the decision only in session
    context; do not claim it persists into another conversation. Treat a
    temporary cloud container the same way unless the customer names a

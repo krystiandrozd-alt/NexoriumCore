@@ -1,11 +1,13 @@
 # Enxoo changes to the vendored ISV/OEM Advisor
 
-The skills in `.claude/skills/` are **0.2.1-enxoo.1**, a local Enxoo build. It is not an upstream release.
+The skills in `.claude/skills/` are **0.2.1-enxoo.2**, a local Enxoo build. It is not an upstream release.
 
 - **Base:** `forcedotcom/partner-ecosystem-agentic-kit` release `v0.2.0`, commit `f2e1328663a647ea068baaae1889958b34637662`, installed from the `krystiandrozd-alt` fork.
-- **Delta:** `enxoo-0.2.1-enxoo.1.patch` in this folder (SHA-256 `4e3c569475dbc5bb07295449e8bfcc67813d1a0e481dd5aae7e3387eb9b8d2a4`). It is a `git diff` against `v0.2.0` that covers the skill files, the kit tests, `CHANGELOG.md` and the version labels. Apply it to a `v0.2.0` checkout to reproduce the build.
-- **Origin:** the fixes were written in the Claude Code session https://claude.ai/code/session_01LiV4wpoBzkXdQTu7uE7wit on 2026-11-06 and reproduced here from that session's file operations.
-- **Source lock:** `bundle-manifest.json` was produced by the kit's `scripts/prepare_harness.py bundle --target claude-code` on the reproduced tree. Its `library_head_sha` is a commit in that local reproduction, not a public commit, so `source_state` reads `local-content-not-a-release`.
+- **Delta:** `enxoo-0.2.1-enxoo.2.patch` in this folder (49,023 bytes, SHA-256 `db4fbf2bf9e2d4a07d905fc2945b1b4bc9992d93866169b0f00e6173306ae4c6`). It is a cumulative `git diff` against `v0.2.0` that covers the skill files, the kit tests, `CHANGELOG.md`, `docs/releases/current.md` and the version labels. Apply it to a `v0.2.0` checkout to reproduce the build.
+- **Origin:**
+  - `0.2.1-enxoo.1`: preflight fixes written in the Claude Code session https://claude.ai/code/session_01LiV4wpoBzkXdQTu7uE7wit on 2026-11-06 and reproduced here from that session's file operations.
+  - `0.2.1-enxoo.2`: fixes for two review findings on NexoriumCore PR #7, made on 2026-11-27.
+- **Source lock:** `bundle-manifest.json` was produced by the kit's `scripts/prepare_harness.py bundle --target claude-code` on the local build tree. Its `library_head_sha` is a commit in that local tree, not a public commit, so `source_state` reads `local-content-not-a-release`.
 
 ## Files changed under `.claude/skills/`
 
@@ -13,8 +15,8 @@ Apache-2.0 section 4(b) requires a notice that modified files were changed. Thes
 
 | File | Change |
 |---|---|
-| `advisor-capability-preflight/SKILL.md` | Skill version 1.1.0. Covers a missing or invalid policy, says a temporary cloud container keeps choices only for the session, says a listed install candidate is not a verified one, lets the customer approve, narrow or extend the source list, and defines the statuses `connected`, `not_connected`, `unavailable` and `unknown`. The `description` is unchanged. |
-| `advisor-capability-preflight/scripts/check_preflight.py` | Output schema 2. `policy_status` is `ok`, `missing` or `invalid`, and a missing or invalid policy fails closed. `listed_install_candidates` carries a `verification` value and replaces `verified_install_candidates`. Adds `provenance_review_urls` and `approved_documentation_scope` with `outside_policy` entries. An unreadable preferences file produces a warning instead of an exception. |
+| `advisor-capability-preflight/SKILL.md` | Skill version 1.1.1. Covers a missing, invalid or malformed policy, says a temporary cloud container keeps choices only for the session, says a listed install candidate is not a verified one, lets the customer approve, narrow or extend the source list, says a schema 2 record with a missing or malformed scope approves nothing, and defines the statuses `connected`, `not_connected`, `unavailable` and `unknown`. The `description` is unchanged. |
+| `advisor-capability-preflight/scripts/check_preflight.py` | Output schema 2. `policy_status` is `ok`, `missing` or `invalid`, and a missing or invalid policy fails closed. A policy whose collections have the wrong shape (`url_prefixes`, `install_candidates` and their `harnesses`, `provenance_review.exact_urls`, element types of `exact_hosts` and `tool_name_patterns`) is `invalid` instead of crashing. `listed_install_candidates` carries a `verification` value and replaces `verified_install_candidates`; malformed runtime candidates are ignored. Adds `provenance_review_urls` and `approved_documentation_scope` with `outside_policy` entries. A schema 2 record with a missing or malformed scope asks for reconfirmation; only legacy records without a scope mean the full policy list. An unreadable preferences file produces a warning instead of an exception. |
 | `advisor-capability-preflight/scripts/record_preference.py` | Record schema 2 with `--policy`, `--approved-host` and `--approved-url-prefix`. Stores the exact approved scope. |
 | `advisor-capability-preflight/references/documentation-policy.json` | `policy_version` 2026-11-06. Adds a read-only `provenance_review` URL for the Salesforce Docs MCP listing. Choices recorded under 2026-07-31 need one confirmation. |
 | `advisor-capability-preflight/references/harness-setup.md` | New section "Claude Code cloud sessions". |
@@ -22,5 +24,9 @@ Apache-2.0 section 4(b) requires a notice that modified files were changed. Thes
 
 ## Verification
 
-- The kit test suite passes on the reproduced tree: 50/50 (41 upstream tests, 4 of them adjusted, plus 9 new). `scripts/check_release.py` prints `0.2.1-enxoo.1`. The contract checker reports `ready`, with 27 warnings that no maintainer is assigned, as in upstream.
-- The reproduced delta matches the original session's patch: 42,614 bytes; 15 files changed, 535 insertions, 36 deletions.
+Checked on 2026-11-27:
+- The kit test suite passes on the build tree: 54/54 (41 upstream tests, 4 of them adjusted, plus 13 new). `scripts/check_release.py` prints `0.2.1-enxoo.2`. The contract checker reports `ready`, with 27 warnings that no maintainer is assigned, as in upstream.
+- The patch applies cleanly to a clean `v0.2.0` checkout. The result passes the same 54 tests and matches the build tree.
+- All 144 files under `.claude/skills/` match `bundle-manifest.json`, and the kit's `check_installed_layout.py` reports `ready` with no findings.
+
+The `0.2.1-enxoo.1` delta (42,614 bytes) was byte-identical to the original session's patch.

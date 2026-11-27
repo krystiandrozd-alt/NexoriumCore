@@ -29,20 +29,35 @@ def load_json(path: Path, default: dict | None = None) -> dict:
     return value
 
 
+def _is_str_list(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
 def assess_policy(policy: dict) -> str:
-    """Return ok, missing, or invalid for an already loaded policy object."""
+    """Return ok, missing, or invalid; every collection evaluate() reads is checked here."""
     if not policy:
         return "missing"
     mcp = policy.get("salesforce_docs_mcp")
     docs = policy.get("approved_documentation")
-    if not isinstance(mcp, dict) or not isinstance(mcp.get("tool_name_patterns"), list):
+    if not isinstance(mcp, dict) or not _is_str_list(mcp.get("tool_name_patterns")):
         return "invalid"
-    if not isinstance(docs, dict) or not isinstance(docs.get("exact_hosts"), list):
+    if not isinstance(docs, dict) or not _is_str_list(docs.get("exact_hosts")):
+        return "invalid"
+    if not _is_str_list(docs.get("url_prefixes", [])):
+        return "invalid"
+    candidates = mcp.get("install_candidates", [])
+    if not isinstance(candidates, list) or not all(
+        isinstance(candidate, dict) and isinstance(candidate.get("harnesses", []), list)
+        for candidate in candidates
+    ):
+        return "invalid"
+    provenance = mcp.get("provenance_review", {})
+    if not isinstance(provenance, dict) or not _is_str_list(provenance.get("exact_urls", [])):
         return "invalid"
     try:
         for pattern in mcp["tool_name_patterns"]:
             re.compile(pattern)
-    except (re.error, TypeError):
+    except re.error:
         return "invalid"
     return "ok"
 
@@ -83,14 +98,31 @@ def _recorded_list(recorded: dict, key: str, warnings: list[str]) -> list:
     return []
 
 
+def _is_legacy_record(preferences: dict) -> bool:
+    """Records written before schema 2 carry no schema_version, or exactly 1."""
+    version = preferences.get("schema_version")
+    return version is None or (type(version) is int and version == 1)
+
+
 def approved_scope(policy: dict, preferences: dict) -> tuple[dict, list[str]]:
     """Resolve exactly what the customer approved; never widen it silently."""
     docs = policy["approved_documentation"]
     policy_hosts = sorted({str(host).lower() for host in docs.get("exact_hosts", [])})
     policy_prefixes = sorted({str(prefix) for prefix in docs.get("url_prefixes", [])})
     recorded = preferences.get("approved_documentation_scope")
+    if not isinstance(recorded, dict) and not _is_legacy_record(preferences):
+        # Schema 2+ records always carry an explicit scope; a missing or malformed one approves nothing.
+        return {
+            "source": "unusable_record",
+            "exact_hosts": [],
+            "url_prefixes": [],
+            "outside_policy": [],
+        }, [
+            "Saved choices use record schema 2 or later, but approved_documentation_scope is missing "
+            "or not an object; reconfirm the approved documentation sources."
+        ]
     if not isinstance(recorded, dict):
-        # A record without an explicit scope approved the policy's exact list.
+        # A legacy record without an explicit scope approved the policy's exact list.
         return {
             "source": "policy_default",
             "exact_hosts": policy_hosts,
@@ -201,8 +233,10 @@ def evaluate(
     candidates = [
         listed_candidate(candidate)
         for candidate in declared_candidates
-        if (candidate.get("source_status") == "maintainer-listed" or candidate.get("verified") is True)
-        and harness in candidate.get("harnesses", [])
+        if isinstance(candidate, dict)
+        and (candidate.get("source_status") == "maintainer-listed" or candidate.get("verified") is True)
+        and isinstance(candidate.get("harnesses"), list)
+        and harness in candidate["harnesses"]
         and candidate.get("publisher")
         and candidate.get("source")
         and (candidate.get("url") or candidate.get("marketplace_identity"))
